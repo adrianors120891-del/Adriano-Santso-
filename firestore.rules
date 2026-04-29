@@ -1,0 +1,133 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ---------------------------------------------------------
+    // HARDENED HELPERS
+    // ---------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == "adrianors120891@gmail.com"
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // ---------------------------------------------------------
+    // VALIDATION BLUEPRINTS
+    // ---------------------------------------------------------
+    
+    function isValidEmployee(data) {
+      return data.keys().hasAll(['name', 'photoUrl', 'function', 'totalHours']) &&
+             data.keys().size() >= 4 &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             data.photoUrl is string && data.photoUrl.size() > 0 && data.photoUrl.size() <= 1000000 &&
+             data.function is string && data.function.size() > 0 && data.function.size() <= 100 &&
+             data.totalHours is number;
+    }
+
+    function isValidTimeEntry(data) {
+      return data.keys().hasAll(['employeeId', 'type', 'timestamp', 'verified', 'verificationPhoto']) &&
+             data.keys().size() == 5 &&
+             isValidId(data.employeeId) &&
+             data.type in ['in', 'lunch_out', 'lunch_in', 'out'] &&
+             data.timestamp == request.time &&
+             data.verified is bool &&
+             data.verificationPhoto is string && data.verificationPhoto.size() <= 1000000 &&
+             exists(/databases/$(database)/documents/employees/$(data.employeeId));
+    }
+
+    function isValidSaturdaySchedule(data) {
+      return data.keys().hasAll(['date', 'employeeIds', 'authorized']) &&
+             data.date is string && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+             data.employeeIds is list &&
+             data.authorized is bool;
+    }
+
+    function isValidMedicalCertificate(data) {
+      return data.keys().hasAll(['employeeId', 'startDate', 'endDate']) &&
+             isValidId(data.employeeId) &&
+             data.startDate is string && data.startDate.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+             data.endDate is string && data.endDate.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+             (!('reason' in data) || (data.reason is string && data.reason.size() <= 500)) &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 1000000)) &&
+             exists(/databases/$(database)/documents/employees/$(data.employeeId));
+    }
+
+    // ---------------------------------------------------------
+    // GLOBAL SAFETY NET
+    // ---------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // COLLECTIONS
+    // ---------------------------------------------------------
+
+    match /employees/{employeeId} {
+      allow read: if isVerified();
+      allow create: if isAdmin() && isValidEmployee(incoming()) && isValidId(employeeId);
+      allow update: if isAdmin() && isValidEmployee(incoming()) && (
+        // Action: Update Hours
+        incoming().diff(existing()).affectedKeys().hasOnly(['totalHours']) ||
+        // Action: Edit Profile
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'function', 'photoUrl'])
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /timeEntries/{entryId} {
+      // Permitir listagem se for administrador ou se os documentos individuais passarem na validação
+      allow list: if isAdmin() || (isVerified() && isValidId(resource.data.employeeId));
+      allow get: if isVerified();
+      
+      // Logs são imutáveis após a criação (ou gerenciados pelo servidor)
+      allow create: if isVerified() && isValidTimeEntry(incoming()) && isValidId(entryId);
+      // Apenas administradores podem deletar ou corrigir logs
+      allow update: if isAdmin() && isValidTimeEntry(incoming());
+      allow delete: if isAdmin();
+    }
+
+    match /saturdaySchedules/{date} {
+      allow read: if isVerified();
+      allow write: if isAdmin() && isValidSaturdaySchedule(incoming()) && isValidId(date);
+    }
+
+    match /medicalCertificates/{certificateId} {
+      allow read: if isVerified();
+      allow create: if isAdmin() && isValidId(certificateId) && isValidMedicalCertificate(incoming());
+      allow update: if isAdmin() && isValidMedicalCertificate(incoming());
+      allow delete: if isAdmin();
+    }
+
+    function isValidAdmin(data) {
+      return data.keys().hasAll(['email']) &&
+             data.email is string &&
+             (data.keys().size() == 1 || (data.keys().size() == 2 && data.passwordHash is string && data.passwordHash.size() <= 256));
+    }
+
+    match /admins/{uid} {
+      allow read: if isVerified();
+      allow write: if isAdmin() && isValidAdmin(incoming()) && isValidId(uid);
+    }
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "entities": {
+    "Employee": {
+      "title": "Employee",
+      "description": "Employee record with basic info and reference photo for facial recognition.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Full name" },
+        "photoUrl": { "type": "string", "description": "Base64 or URL of the reference photo" },
+        "function": { "type": "string", "description": "Job title/function" },
+        "totalHours": { "type": "number", "description": "Accumulated hours in bank (minutes)" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "createdBy": { "type": "string" }
+      },
+      "required": ["name", "photoUrl", "function", "totalHours"]
+    },
+    "TimeEntry": {
+      "title": "Time Entry",
+      "description": "Record of a punch in or punch out.",
+      "type": "object",
+      "properties": {
+        "employeeId": { "type": "string", "description": "Employee ID" },
+        "type": { "type": "string", "enum": ["in", "lunch_out", "lunch_in", "out"], "description": "Punch type" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "verificationPhoto": { "type": "string", "description": "Photo taken at the time of punch" },
+        "verified": { "type": "boolean", "description": "Whether facial recognition passed" }
+      },
+      "required": ["employeeId", "type", "timestamp", "verified"]
+    },
+    "SaturdaySchedule": {
+      "title": "Saturday Schedule",
+      "description": "Record of scheduled employees for a specific Saturday.",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "format": "date", "description": "YYYY-MM-DD" },
+        "employeeIds": { "type": "array", "items": { "type": "string" } },
+        "authorized": { "type": "boolean", "description": "Whether it's visible on the main panel" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["date", "employeeIds", "authorized"]
+    },
+    "Admin": {
+      "title": "Admin",
+      "description": "System administrator record.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "passwordHash": { "type": "string" }
+      },
+      "required": ["email"]
+    },
+    "MedicalCertificate": {
+      "title": "Medical Certificate",
+      "description": "Justification for absence due to medical reasons.",
+      "type": "object",
+      "properties": {
+        "employeeId": { "type": "string" },
+        "startDate": { "type": "string", "format": "date" },
+        "endDate": { "type": "string", "format": "date" },
+        "reason": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["employeeId", "startDate", "endDate"]
+    }
+  },
+  "firestore": {
+    "/employees/{employeeId}": {
+      "schema": "Employee",
+      "description": "Employee data stored by unique ID."
+    },
+    "/timeEntries/{entryId}": {
+      "schema": "TimeEntry",
+      "description": "Log of all punch events."
+    },
+    "/saturdaySchedules/{date}": {
+      "schema": "SaturdaySchedule",
+      "description": "Saturday work schedules indexed by date."
+    },
+    "/admins/{uid}": {
+      "schema": "Admin",
+      "description": "List of system administrators."
+    },
+    "/medicalCertificates/{certificateId}": {
+      "schema": "MedicalCertificate",
+      "description": "List of medical certificates for justifications."
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "PontoFace - Folha de Ponto Digital",
+  "description": "Sistema de registro de ponto por reconhecimento facial com gestão de banco de horas.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": []
+}

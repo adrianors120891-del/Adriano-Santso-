@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, "Fira Code", monospace;
+  
+  --color-slate-950: #020617;
+  --color-card: #1e293b;
+  --color-card-border: #334155;
+  --color-emerald-accent: #10b981;
+}
+
+@layer base {
+  body {
+    @apply antialiased text-slate-200 bg-slate-950;
+  }
+}
+
+@layer utilities {
+  .scanning-overlay {
+    background: linear-gradient(transparent, rgba(16, 185, 129, 0.1), transparent);
+    animation: scan 2s linear infinite;
+  }
+}
+
+@keyframes scan {
+  0% { opacity: 0.3; }
+  50% { opacity: 0.6; }
+  100% { opacity: 0.3; }
+}
+
+@keyframes scanLine {
+  0% { top: 0% }
+  100% { top: 100% }
+}
+
+.animate-scan-line {
+  animation: scanLine 2s linear infinite;
+}
+
+@keyframes face-scan {
+  0% { top: 0%; opacity: 0.5; }
+  50% { top: 100%; opacity: 1; }
+  100% { top: 0%; opacity: 0.5; }
+}
+
+.animate-face-scan {
+  animation: face-scan 2s ease-in-out infinite;
+}
+
+/* Custom Scrollbar */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 10px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
