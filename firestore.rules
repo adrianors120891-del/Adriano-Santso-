@@ -36,12 +36,13 @@ service cloud.firestore {
     // ---------------------------------------------------------
     
     function isValidEmployee(data) {
-      return data.keys().hasAll(['name', 'photoUrl', 'function', 'totalHours']) &&
-             data.keys().size() >= 4 &&
+      return data.keys().hasAll(['name', 'photoUrl', 'function', 'totalHours', 'cpf']) &&
+             data.keys().size() >= 5 &&
              data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
              data.photoUrl is string && data.photoUrl.size() > 0 && data.photoUrl.size() <= 1000000 &&
              data.function is string && data.function.size() > 0 && data.function.size() <= 100 &&
-             data.totalHours is number;
+             data.totalHours is number &&
+             data.cpf is string && data.cpf.size() > 0;
     }
 
     function isValidTimeEntry(data) {
@@ -49,7 +50,7 @@ service cloud.firestore {
              data.keys().size() == 5 &&
              isValidId(data.employeeId) &&
              data.type in ['in', 'lunch_out', 'lunch_in', 'out'] &&
-             data.timestamp == request.time &&
+             (data.timestamp == request.time || isAdmin()) &&
              data.verified is bool &&
              data.verificationPhoto is string && data.verificationPhoto.size() <= 1000000 &&
              exists(/databases/$(database)/documents/employees/$(data.employeeId));
